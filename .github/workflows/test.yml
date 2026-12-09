@@ -10,7 +10,7 @@ jobs:
 
     steps:
       - name: Get project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Run Python screener
         run: python stock_screener.py
