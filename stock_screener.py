@@ -1,64 +1,61 @@
 
-# AI STOCK SCREENER
-# Version 1.0 - Screening engine
+import os
+import json
+import urllib.request
+import urllib.parse
+import urllib.error
 
-def screen_company(company):
+# Retrieve API key securely from GitHub
+API_KEY = os.environ.get("FMP_API_KEY")
 
-    # Calculate tangible equity
-    tangible_equity = (
-        company["shareholders_equity"]
-        - company["goodwill"]
-        - company["intangibles"]
+if not API_KEY:
+    raise RuntimeError("FMP API key not found.")
+
+# Request Apple company profile
+params = urllib.parse.urlencode({
+    "symbol": "AAPL",
+    "apikey": API_KEY
+})
+
+url = f"https://financialmodelingprep.com/stable/profile?{params}"
+
+print("\nCONNECTING TO FINANCIAL MODELING PREP...")
+print("----------------------------------------")
+
+try:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "AI-Stock-Screener"}
     )
 
-    # Apply screening rules
-    checks = {
-        "Market cap": company["market_cap"] >= 2_000_000_000,
-        "Net income": company["net_income"] > 0,
-        "EPS": company["eps"] > 0,
-        "Tangible equity": tangible_equity > 0,
-        "P/E ratio": 0 < company["pe_ratio"] < 15,
-        "Share price near 180-day low": (
-            company["low_180d"] <= company["share_price"]
-            <= company["low_180d"] * 1.05
+    with urllib.request.urlopen(request, timeout=30) as response:
+        data = json.loads(response.read().decode("utf-8"))
+
+    if not isinstance(data, list) or not data:
+        raise RuntimeError(
+            "No company data returned. Check API access and endpoint permissions."
         )
-    }
 
-    passed = all(checks.values())
+    company = data[0]
 
-    return {
-        "company": company["name"],
-        "tangible_equity": tangible_equity,
-        "checks": checks,
-        "result": "PASS" if passed else "FAIL"
-    }
+    print("\nCONNECTION SUCCESSFUL!")
+    print("----------------------")
+    print("Company:", company.get("companyName", "N/A"))
+    print("Symbol:", company.get("symbol", "N/A"))
+    print("Exchange:", company.get("exchange", "N/A"))
+    print("Share price:", company.get("price", "N/A"))
+    print("Market cap:", company.get("marketCap", "N/A"))
 
+    print("\nFINAL RESULT: PASS")
 
-# TEST COMPANY (fictional data)
+except urllib.error.HTTPError as error:
+    print("API HTTP ERROR:", error.code)
+    raise
 
-test_company = {
-    "name": "Example Corporation",
-    "market_cap": 5_000_000_000,
-    "net_income": 350_000_000,
-    "eps": 4.50,
-    "shareholders_equity": 2_000_000_000,
-    "goodwill": 300_000_000,
-    "intangibles": 200_000_000,
-    "pe_ratio": 12,
-    "share_price": 48,
-    "low_180d": 46
-}
+except urllib.error.URLError as error:
+    print("CONNECTION ERROR:", error.reason)
+    raise
 
-# Run test
-
-result = screen_company(test_company)
-
-print("\nSTOCK SCREENING RESULTS")
-print("-----------------------")
-print("Company:", result["company"])
-print("Tangible equity:", f"${result['tangible_equity']:,.0f}")
-
-for criterion, passed in result["checks"].items():
-    print(criterion, ":", "PASS" if passed else "FAIL")
-
-print("\nFINAL RESULT:", result["result"])
+except (ValueError, KeyError, RuntimeError) as error:
+    print("DATA ERROR:", error)
+    raise
