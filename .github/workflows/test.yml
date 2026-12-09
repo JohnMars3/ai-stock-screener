@@ -1,0 +1,16 @@
+
+name: Test Stock Screener
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
+      - name: Run Python screener
+        run: python stock_screener.py
